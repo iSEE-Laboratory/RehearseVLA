@@ -704,8 +704,6 @@ class OpenVLAOFTLiberoRunner():
         replay_images = []
         replay_states = []
         replay_obs = []
-        # replay_actions = []
-        # replay_observations = []
         get_init_obs = False
         task_done = [False]
         while t < self.max_episode_length + self.num_steps_wait:
@@ -728,46 +726,19 @@ class OpenVLAOFTLiberoRunner():
 
             for bidx in range(env_num):
                 if not success[bidx]:
-                # if not task_done[bidx]:
                     step_valid[bidx] = True
                     step_input_obs_ids.append(bidx)
                     observation, img = prepare_observation(obs[bidx], resize_size)
                     
-                    # replay_observations.append(observation)
                     replay_images.append(img)
                     replay_states.append(observation['state'])
                     replay_obs.append(obs[bidx]['agentview_image'][::-1,::-1])
-                    # data_for_enerverse['actions'].append(observation['state'])
-                    # data_for_enerverse['img'].append(img)
-                    # if not get_init_obs:
-                    #     # import ipdb
-                    #     # ipdb.set_trace()
-                    #     # data_for_enerverse['img'] = F.interpolate(torch.from_numpy(img[None].copy()).permute(0,3,1,2).to(torch.float), size=(render_size,render_size), mode='bilinear', align_corners=False).permute(0,2,3,1)
-                    #     # get_init_obs = True
-                    #     pass
-                    # else:
-                    #     action_nums = len(data_for_enerverse['actions']) - 1
-                    #     if  action_nums // policy.wm_cfg.chunk > 0 and action_nums % policy.wm_cfg.chunk == 0:
-                    #         sep = 1
-                    #         generated_image = infer_image(data_for_enerverse, policy.world_model, policy.wm_cfg, self.saved_videos, sep)
-                    #         data_for_enerverse['img'] = torch.cat([data_for_enerverse['img'],generated_image],dim=0)
-                    #         if t > self.start_pred_step:
-                    #             generated_video = data_for_enerverse['img'].cpu().numpy().astype(np.uint8)
-                    #             # generated_video = np.array(data_for_enerverse['img']).astype(np.uint8)
-                    #             score = run_reward(policy.reward_model,policy.reward_cfg,generated_video, task_description).cpu()
-                    #             task_done = score > 0.5
-                    # observation['full_image'] = resize_image_for_policy(data_for_enerverse['img'][-1].detach().cpu().numpy(), resize_size)
+                    
                     step_observations[bidx] = observation
                     step_input_obs_list.append(observation)
-            # if all(task_done):
-            #     break
+
             conduct_inference = all(len(batch_action_squeue[i]) == 0 for i in step_input_obs_ids)
             if conduct_inference:
-                # start = time.time()
-                # if self.use_laplace_sampling:
-                #     print('using laplace sampling')
-                # else:
-                #     print('do not use sampling!')
                 with torch.inference_mode():
                     actions, actions_normalized, log_prob, _, _ = get_vla_action_batch(
                         cfg,
@@ -797,14 +768,8 @@ class OpenVLAOFTLiberoRunner():
                 step_actions[bidx] = action.tolist()
                 step_action_normalized[bidx] = actions_normalized[i].float().detach().cpu().numpy()
                 step_log_prob[bidx] = log_prob[i].float().detach().cpu().numpy()
-            # try:
             obs, reward, done, info = env.step(step_actions)
-            # except Exception as e:
-            #     print(e)
-            #     success = [False]
-            #     break
-            # obs, reward, done, info = env.step(step_actions)
-            # print(done)
+           
 
             for k in range(env_num):
                 success[k] = success[k] or done[k]
@@ -825,18 +790,7 @@ class OpenVLAOFTLiberoRunner():
                 episode['observations'].append(step_observations)
                 episode['task_description'].append([task_description for _ in range(len(step_actions))])
 
-        # path = f'/mnt/workspace/junjin/code/world-env/results/results_video/rank_{rank}_{self.saved_videos}_task_{success}_pred_{task_done[0]}/video/'
-        # os.makedirs(path,exist_ok=True)
-        # write_video(path+'gt.mp4',replay_images[::sep])
-        # write_video(path+'video.mp4',generated_video)
-        # if task_done[0] == success[0]:
-        #     self.success_cnt += 1
-        # self.saved_videos += 1
-
         print('success', success)
-        # print('\t\tsaved episodes:', len(episode['actions']))
-        # print(f'\t rank: {rank}, indices: {indices}, success: {task_done}')
-        # print(f'\t rank: {rank}, indices: {indices}, success: {success[0]}, pred: {task_done[0]}, pred_ratio: {self.success_cnt/(self.saved_videos+1e-9)}')
         return success, total_reward, episode
 
     def run_episode(self, env, env_name, policy, init_states_, env_num, render=False, indices=0):
@@ -922,8 +876,6 @@ class OpenVLAOFTLiberoRunner():
         replay_images = []
         replay_states = []
         replay_obs = []
-        # replay_actions = []
-        # replay_observations = []
         get_init_obs = False
         task_done = [False]
         while t < self.max_episode_length + self.num_steps_wait:
@@ -933,8 +885,7 @@ class OpenVLAOFTLiberoRunner():
                 obs, _, done, _ = env.step([get_libero_dummy_action(model_family) for _ in range(env_num)])
                 t += 1
                 continue
-            # import ipdb
-            # ipdb.set_trace()
+
             step_actions = [get_libero_dummy_action(model_family) for _ in range(env_num)]
             step_valid = [False] * env_num
             step_log_prob = [None] * env_num
@@ -945,21 +896,16 @@ class OpenVLAOFTLiberoRunner():
             step_input_obs_list = []
 
             for bidx in range(env_num):
-                # if not success[bidx]:
                 if not task_done[bidx]:
                     step_valid[bidx] = True
                     step_input_obs_ids.append(bidx)
                     observation, img = prepare_observation(obs[bidx], resize_size)
                     
-                    # replay_observations.append(observation)
                     replay_images.append(img)
                     replay_states.append(observation['state'])
                     replay_obs.append(obs[bidx]['agentview_image'][::-1,::-1])
                     data_for_enerverse['actions'].append(observation['state'])
-                    # data_for_enerverse['img'].append(img)
                     if not get_init_obs:
-                        # import ipdb
-                        # ipdb.set_trace()
                         data_for_enerverse['img'] = F.interpolate(torch.from_numpy(img[None].copy()).permute(0,3,1,2).to(torch.float), size=(render_size,render_size), mode='bilinear', align_corners=False).permute(0,2,3,1)
                         get_init_obs = True
                     else:
@@ -970,7 +916,6 @@ class OpenVLAOFTLiberoRunner():
                             data_for_enerverse['img'] = torch.cat([data_for_enerverse['img'],generated_image],dim=0)
                             if t > self.start_pred_step:
                                 generated_video = data_for_enerverse['img'].cpu().numpy().astype(np.uint8)
-                                # generated_video = np.array(data_for_enerverse['img']).astype(np.uint8)
                                 score = run_reward(policy.reward_model,policy.reward_cfg,generated_video, task_description).cpu()
                                 task_done = score > 0.5
                     observation['full_image'] = resize_image_for_policy(data_for_enerverse['img'][-1].detach().cpu().numpy(), resize_size)
@@ -1020,15 +965,7 @@ class OpenVLAOFTLiberoRunner():
                 print(e)
                 task_done = [False]
                 break
-            # obs, reward, done, info = env.step(step_actions)
-            # print(done)
-
-            # for k in range(env_num):
-            #     success[k] = success[k] or done[k]
-
-            # if all(success):
-            #     break
-
+           
             t += 1
 
             # if t % 32 == 0:
@@ -1041,82 +978,6 @@ class OpenVLAOFTLiberoRunner():
                 episode['log_prob'].append(step_log_prob)
                 episode['observations'].append(step_observations)
                 episode['task_description'].append([task_description for _ in range(len(step_actions))])
-        # if task_done[0]:
-        #     path = f"/mnt/nas-data-5/junjin/dataset/offline_rollouts/{self.benchmark_name}/rank_{rank}_{self.saved_videos}"
-        #     os.makedirs(path,exist_ok=True)
-        #     # import ipdb
-        #     # ipdb.set_trace()
-        #     np.save(os.path.join(path,'action.npy'),np.array(episode['actions_normalized']))
-        #     np.save(os.path.join(path,'obs.npy'),np.array(episode['observations']))
-        #     np.save(os.path.join(path,'state.npy'),init_states_)
-        #     with open(os.path.join(path,'task.txt'), 'w') as file:
-        #         file.write(task_description)
 
-        # sep = 1
-        # generated_video = data_for_enerverse['img'].cpu().numpy().astype(np.uint8)
-        # task_done = run_reward(policy.reward_model,policy.reward_cfg,generated_video, task_description)
-        # new_path = os.path.join('/mnt/nas-data-5/junjin/dataset/ript-rollouts',cfg.task_suite_name, "train")
-        # os.makedirs(new_path,exist_ok=True)
-        # enerver_path = os.path.join(new_path,f'rank_{rank}_'+str(self.saved_videos).zfill(4))
-        # os.makedirs(enerver_path,exist_ok=True)
-
-        # intr = np.eye(4)
-        # intr[:3, :3] = K
-        # w2c = T.pose_inv(c2w)
-        # # for enerverse
-        # write_video(os.path.join(enerver_path,'head_color.mp4'),replay_obs) 
-        # rot = c2w[:3,:3]
-        # tran = c2w[:3,3]
-        # extr_for_enerverse = []
-        # for i in range(len(replay_obs)):
-        #     extr_for_enerverse.append(
-        #         {
-        #             'extrinsic': {
-        #                 'rotation_matrix': rot.tolist(),
-        #                 'translation_vector': tran.tolist()
-        #             }
-        #         }
-        #     )
-        # with open(os.path.join(enerver_path,'head_extrinsic_params_aligned.json'), 'w', encoding='utf-8') as file:
-        #     json.dump(extr_for_enerverse, file)
-        
-        # intr_for_enerverse = {
-        #     'intrinsic': {
-        #         'fx': intr[0,0],
-        #         'fy': intr[1,1],
-        #         'ppx': intr[0,2],
-        #         'ppy': intr[1,2],
-        #     }
-        # }
-        # with open(os.path.join(enerver_path,'head_intrinsic_params.json'), 'w', encoding='utf-8') as file:
-        #     json.dump(intr_for_enerverse, file)
-        # replay_states = np.array(replay_states)
-        # pos = replay_states[:,:3]
-        # ori = Rotation.from_rotvec(replay_states[:,3:6]).as_quat()        
-        # gripper = replay_states[:,-2:]
-        # avg_open = np.mean(np.abs(gripper), axis=1)
-        # max_open = 0.04
-        # normalized_gripper = np.clip(avg_open / max_open, 0.0, 1.0)
-        # with h5py.File(os.path.join(enerver_path,'proprio_stats.h5'), 'w') as f:
-        #     state=f.create_group('state')
-        #     effector_group=state.create_group('effector')
-        #     end_group=state.create_group('end')
-        #     effector_group.create_dataset('position',data=normalized_gripper[:,None]*120)
-        #     end_group.create_dataset('position',data=np.array(pos)[:,None])
-        #     end_group.create_dataset('orientation',data=np.array(ori)[:,None])
-        #     task_group = state.create_group('task')
-        #     task_group.create_dataset('done',data=np.array([success]).astype(np.int8))
-        #     task_group.create_dataset('language',data=task_description)
-        path = f'/mnt/workspace/junjin/code/world-env/results/results_video/rank_{rank}_{self.saved_videos}_task_{success}_pred_{task_done[0]}/video/'
-        os.makedirs(path,exist_ok=True)
-        write_video(path+'gt.mp4',replay_images[::sep])
-        write_video(path+'video.mp4',generated_video)
-        if task_done[0] == success[0]:
-            self.success_cnt += 1
-        self.saved_videos += 1
-
-        # print('\tsuccess', success)
-        # print('\t\tsaved episodes:', len(episode['actions']))
-        # print(f'\t rank: {rank}, indices: {indices}, success: {task_done}')
-        print(f'\t rank: {rank}, indices: {indices}, success: {success[0]}, pred: {task_done[0]}, pred_ratio: {self.success_cnt/(self.saved_videos+1e-9)}')
+        print(f'\t rank: {rank}, indices: {indices}')
         return score, total_reward, episode
