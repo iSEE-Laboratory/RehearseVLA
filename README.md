@@ -4,6 +4,8 @@ Official implementation of [World-Env: Leveraging World Model as a Virtual Envir
 
 ![](./imgs/overview.png)
 
+[Paper](https://arxiv.org/abs/2509.24948) | [Project page](https://isee-laboratory.github.io/world-env.github.io/)
+
 ##  Getting Started
 
 ###  Installation
