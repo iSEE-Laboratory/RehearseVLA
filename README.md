@@ -1,6 +1,6 @@
-# World-Env: Leveraging World Model as a Virtual Environment for VLA Post-Training
+# RehearseVLA: Simulated Post-Training for VLAs with Physically-Consistent World Model
 
-Official implementation of [World-Env: Leveraging World Model as a Virtual Environment for VLA Post-Training]((https://www.arxiv.org/abs/2505.17016)).
+Official implementation of CVPR 2026 paper [RehearseVLA: Simulated Post-Training for VLAs with Physically-Consistent World Model](https://arxiv.org/abs/2509.24948).
 
 ![](./imgs/overview.png)
 
@@ -27,14 +27,11 @@ sh scripts/openvla_oft/eval/libero_goal.sh $NUM_GPUS
 If you find this work useful, please cite:
 
 ```bibtex
-@misc{xiao2025worldenvleveragingworldmodel,
-      title={World-Env: Leveraging World Model as a Virtual Environment for VLA Post-Training}, 
+@inproceedings{xiao2026rehearse,
+      title={RehearseVLA: Simulated Post-Training for VLAs with Physically-Consistent World Model}, 
       author={Junjin Xiao and Yandan Yang and Xinyuan Chang and Ronghan Chen and Feng Xiong and Mu Xu and Wei-Shi Zheng and Qing Zhang},
-      year={2025},
-      eprint={2509.24948},
-      archivePrefix={arXiv},
-      primaryClass={cs.RO},
-      url={https://arxiv.org/abs/2509.24948}, 
+      year={2026},
+      booktitle = {CVPR}, 
 }
 ```
 

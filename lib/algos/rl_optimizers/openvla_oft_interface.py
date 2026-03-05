@@ -151,10 +151,12 @@ def sdpa_forward_patched(
 
 from experiments.robot.openvla_utils import (
     get_action_head,
-    get_scale_head,
+    # get_scale_head,
     get_noisy_action_projector,
     get_processor,
     get_proprio_projector,
+    find_checkpoint_file,
+    load_component_state_dict
 )
 from experiments.robot.robot_utils import (
     get_model,
@@ -187,6 +189,32 @@ class LaplaceScaleHead(nn.Module):
         log_b = self.log_b_head(h)                                   # (B, 7)
         return log_b
 
+def get_scale_head(cfg, llm_dim: int):
+    """
+    Get action head for continuous value prediction.
+
+    Args:
+        cfg: Configuration object with model parameters
+        llm_dim: Dimension of the language model
+
+    Returns:
+        Union[L1RegressionActionHead, DiffusionActionHead]: The initialized action head
+
+    Raises:
+        AssertionError: If both L1 regression and diffusion are specified
+    """
+    scale_head = LaplaceScaleHead(input_dim=llm_dim, hidden_dim=llm_dim, action_dim=ACTION_DIM)
+    scale_head = scale_head.to(torch.bfloat16)
+    if cfg.device is not None:
+        scale_head = scale_head.to(torch.device(cfg.device))
+    scale_head.eval()
+    try:
+        checkpoint_path = find_checkpoint_file(cfg.pretrained_checkpoint, "scale_head")
+        state_dict = load_component_state_dict(checkpoint_path)
+        scale_head.load_state_dict(state_dict)
+    except:
+        print("no pretrained scale head")
+    return scale_head
 
 @dataclass
 class GenerateConfig:
